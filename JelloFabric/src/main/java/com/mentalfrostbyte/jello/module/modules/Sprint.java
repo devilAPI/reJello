@@ -3,7 +3,7 @@ package com.mentalfrostbyte.jello.module.modules;
 import com.mentalfrostbyte.jello.module.Category;
 import com.mentalfrostbyte.jello.module.Module;
 import com.mentalfrostbyte.jello.setting.ModeValue;
-import net.minecraft.client.KeyMapping;
+import com.mentalfrostbyte.jello.util.PlayerUtil;
 import net.minecraft.client.player.LocalPlayer;
 
 /** Sigma Reborn Sprint: keeps the player sprinting according to the selected mode. */
@@ -28,6 +28,15 @@ public class Sprint extends Module {
 	public void onUpdate() {
 		LocalPlayer p = mc.player;
 		if (!isToggled() || p == null) {
+			return;
+		}
+		if (source.is("Meteor")) {
+			// Meteor Client keeps the sprint state itself instead of pressing the key, so the client keeps
+			// sprinting through collisions and while eating instead of restarting on the next movement input.
+			if (!p.isDeadOrDying() && !p.isShiftKeyDown() && PlayerUtil.isMoving()) {
+				p.setSprinting(true);
+			}
+			mc.options.keySprint.setDown(true);
 			return;
 		}
 		switch (sprintMode.getMode()) {

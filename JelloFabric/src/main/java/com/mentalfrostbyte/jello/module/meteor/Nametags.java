@@ -31,7 +31,8 @@ public class Nametags extends Module {
 			if (distance > range.getValue()) {
 				continue;
 			}
-			Vec3 head = mc.gameRenderer.projectPointToScreen(player.position().add(0, player.getBbHeight() + 0.4, 0));
+			Vec3 head = mc.gameRenderer.projectPointToScreen(
+				player.getPosition(event.partialTicks).add(0, player.getBbHeight() + 0.4, 0));
 			if (head.z < -1 || head.z > 1) {
 				continue;
 			}

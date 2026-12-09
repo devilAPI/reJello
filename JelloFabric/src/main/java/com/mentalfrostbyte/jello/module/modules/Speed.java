@@ -31,7 +31,21 @@ public class Speed extends Module {
 		if (!isToggled() || mc.player == null || !PlayerUtil.isMoving()) {
 			return;
 		}
+		boolean meteor = source.is("Meteor");
+		// Sigma only boosts grounded movement (the 1.8 ground friction trick); Meteor also strafes in the
+		// air and adds the extra timer balance steps.
+		if (!meteor && !mc.player.onGround()) {
+			return;
+		}
 		double base = PlayerUtil.getBaseMoveSpeed() * Math.max(0.1, speed.getValue());
+		if (meteor) {
+			if (!mc.player.onGround()) {
+				base *= 1.15;
+			}
+			if (timerBalance.getValue()) {
+				base *= ncpTimer.getValue();
+			}
+		}
 		double[] motion = PlayerUtil.motionFor(base);
 		event.x = motion[0];
 		event.z = motion[1];

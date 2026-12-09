@@ -88,21 +88,11 @@ public class JelloGui extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		// SigmaJello draws the panels straight over the untouched world: no blur, no tint,
+		// no menu vignette. Only the title screen keeps the vanilla panorama.
 		if (minecraft == null || minecraft.level == null) {
 			super.extractBackground(g, mouseX, mouseY, partialTick);
-			return;
 		}
-		if (blurEnabled()) {
-			try {
-				g.blurBeforeThisStratum();
-			} catch (IllegalStateException ignored) {
-				// One blur per frame; the vanilla menu background may already have queued it.
-			}
-		}
-		g.fillGradient(0, 0, width, height, Render2D.color(0.04f, 0.07f, 0.12f, 0.38f), Render2D.color(0.01f, 0.01f, 0.03f, 0.58f));
-		Render2D.circle(g, width * 0.18f, height * 0.10f, Math.max(width, height) * 0.55f,
-			Render2D.color(0.20f, 0.48f, 0.95f, 0.05f));
-		extractMenuBackground(g);
 	}
 
 	@Override
@@ -189,25 +179,11 @@ public class JelloGui extends Screen {
 		}
 	}
 
-	/** Theme/text/particle settings come from the Reborn ClickGUI module. */
-	private static boolean isDark() {
-		Module module = Jello.getModule("ClickGUI");
-		Value value = module == null ? null : module.getValue("Theme");
-		return value instanceof ModeValue mode && mode.is("Dark");
-	}
-
+	/** Text/particle settings come from the Reborn ClickGUI module. */
 	private static boolean centerText() {
 		Module module = Jello.getModule("ClickGUI");
 		Value value = module == null ? null : module.getValue("TextPos");
 		return !(value instanceof ModeValue mode) || mode.is("Center");
-	}
-
-	private static boolean blurEnabled() {
-		Module menu = Jello.getModule("Menu");
-		Module clickGui = Jello.getModule("ClickGUI");
-		Value blur = menu == null ? null : menu.getValue("Blur");
-		Value clickBlur = clickGui == null ? null : clickGui.getValue("Blur");
-		return (blur instanceof BooleanValue b && b.getValue()) || (clickBlur instanceof BooleanValue c && c.getValue());
 	}
 
 	private static boolean particlesEnabled() {
@@ -217,24 +193,23 @@ public class JelloGui extends Screen {
 	}
 
 	private static int panelBody() {
-		return isDark() ? 0xF218191E : 0xF7FFFFFF;
+		return 0xFFFFFFFF;
 	}
 
 	private static int panelHeader() {
-		return isDark() ? 0xE6323236 : 0xE69B9B9B;
+		return 0xFF99989A;
 	}
 
 	private static int panelBorder() {
-		return isDark() ? 0x2EFFFFFF : 0x40FFFFFF;
+		return 0x22000000;
 	}
 
 	private static int accent() {
-		return isDark() ? 0xFF4BA3FF : 0xFF2F8FF7;
+		return 0xFF2AA5FF;
 	}
 
 	private static int themeText(boolean toggled, float alpha) {
-		int base = toggled ? 0xFFFFFFFF : (isDark() ? 0xFFF1F3F8 : 0xFF1B1D23);
-		return applyAlpha(base, alpha);
+		return applyAlpha(toggled ? 0xFFFFFFFF : 0xFF000000, alpha);
 	}
 
 	private static int headerText(float alpha) {
@@ -242,11 +217,11 @@ public class JelloGui extends Screen {
 	}
 
 	private static int mutedText(float alpha) {
-		return applyAlpha(isDark() ? 0xFFA5ABBA : 0xFF5C6270, alpha);
+		return applyAlpha(0x66000000, alpha);
 	}
 
 	private static int hoverRow() {
-		return isDark() ? 0x18FFFFFF : 0x0C000000;
+		return 0xFFE9E9E9;
 	}
 
 	private static int applyAlpha(int color, float alpha) {
@@ -289,6 +264,10 @@ public class JelloGui extends Screen {
 		this.mouseY = toVirtualY(mouseY);
 		scrollDelta = 0;
 		// The intro starts at 1.23; clamping to 1 keeps the canvas inside small windows.
+		float introAlpha = Anim.smooth(settingsTrans, lastSettingsTrans);
+		if (selectedModule != null && selectedCategory != null && introAlpha > 0.001f) {
+			g.fill(0, 0, width, height, Render2D.color(0, 0, 0, 0.38f * introAlpha));
+		}
 		float scale = renderScale();
 		g.pose().pushMatrix();
 		g.pose().translate(width / 2f, height / 2f);
@@ -301,10 +280,6 @@ public class JelloGui extends Screen {
 			}
 		}
 		drawPanels(g, this.mouseX, this.mouseY);
-		if (selectedModule != null && selectedCategory != null && settingsTrans > 0.001f) {
-			Render2D.rect(g, 0, 0, VIRTUAL_W, VIRTUAL_H,
-				Render2D.color(0, 0, 0, 0.45f * Anim.smooth(settingsTrans, lastSettingsTrans)));
-		}
 		drawSettings(g, this.mouseX, this.mouseY);
 		g.pose().popMatrix();
 	}
@@ -406,7 +381,7 @@ public class JelloGui extends Screen {
 		float x = popupX(intro, width);
 		float y = popupY(height);
 		frame(g, x, y, width, height, intro);
-		Fonts.jelloFontMedium12.drawString(g, selectedModule.getName(), x + 10, y + 6.5f, headerText(intro));
+		Fonts.jelloFontMedium12.drawCenteredString(g, selectedModule.getName(), x + width / 2f, y + 7f, headerText(intro));
 		if (settingsPageCount() > 1) {
 			Fonts.jelloFontRegular.drawString(g, "< " + (settingsPage + 1) + "/" + settingsPageCount() + " >",
 				x + width - 62, y + 8.5f, mutedText(intro));
@@ -429,15 +404,14 @@ public class JelloGui extends Screen {
 			} else if (value instanceof ModeValue mode) {
 				float bx = colX + colW - 96;
 				Render2D.roundedRectBorder(g, bx, rowY, 89, 13, 4,
-					applyAlpha(panelBorder(), intro), isDark() ? applyAlpha(0xFFFFFF, 0.08f * intro) : applyAlpha(0x000000, 0.06f * intro));
+					applyAlpha(0x22000000, intro), applyAlpha(0xFFF2F2F2, intro));
 				Fonts.jelloFontRegular.drawString(g, mode.getMode(), bx + 5, rowY + 2.5f, themeText(false, intro));
 				Fonts.jelloFontRegular.drawString(g, label, colX + 7, rowY + 2.5f, themeText(false, intro));
 			} else if (value instanceof NumberValue number) {
 				float sliderLeft = colX + colW - 60;
 				float sliderWidth = 40;
 				float actual = (float) ((number.getValue() - number.getMin()) / (number.getMax() - number.getMin()));
-				Render2D.roundedRect(g, sliderLeft, rowY + 9, sliderWidth, 3, 1.5f,
-					isDark() ? applyAlpha(0xFFFFFF, 0.14f * intro) : applyAlpha(0x000000, 0.12f * intro));
+				Render2D.roundedRect(g, sliderLeft, rowY + 9, sliderWidth, 3, 1.5f, applyAlpha(0x1A000000, intro));
 				Render2D.roundedRect(g, sliderLeft, rowY + 9, sliderWidth * actual, 3, 1.5f, applyAlpha(accent(), intro));
 				float headX = sliderLeft + sliderWidth * actual;
 				Render2D.circle(g, headX, rowY + 10.5f, 4.5f, applyAlpha(0xFFFFFFFF, intro));
@@ -450,11 +424,26 @@ public class JelloGui extends Screen {
 
 	/** Rounded glass panel: soft shadow, 1px border, body and header band. */
 	private static void frame(GuiGraphicsExtractor g, float x, float y, float w, float h, float alpha) {
-		Render2D.roundedRect(g, x - 5, y - 3, w + 10, h + 10, 12, applyAlpha(0x000000, 0.30f * alpha));
-		Render2D.roundedRectBorder(g, x - 1, y - 1, w + 2, h + 2, 9, applyAlpha(panelBorder(), alpha),
-			applyAlpha(panelBody(), alpha));
-		Render2D.roundedRect(g, x, y, w, HEADER_H, 8, applyAlpha(panelHeader(), alpha));
-		Render2D.rect(g, x, y + HEADER_H - 8, x + w, y + HEADER_H, applyAlpha(panelHeader(), alpha));
+		// Exact SigmaJello nine-patch: the shipped jellopanel.png has a 9.5px shadow/rounded
+		// border, a 25px grey title bar and a white body. Slicing keeps the corners crisp while
+		// the middle stretches to the panel or popup size.
+		int tint = applyAlpha(0xFFFFFF, alpha);
+		float m = 9.5f;
+		float top = 34.5f;
+		float bottom = 9.5f;
+		float mid = Math.max(0, h - 25);
+		// corners / title bar
+		Render2D.imageUV(g, "jellopanel", x - m, y - m, m, top, 0, 0, 19, 69, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x, y - m, w, top, 19, 0, 200, 69, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x + w, y - m, m, top, 219, 0, 19, 69, 238, 338, tint);
+		// body sides + middle
+		Render2D.imageUV(g, "jellopanel", x - m, y + 25, m, mid, 0, 69, 19, 250, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x, y + 25, w, mid, 19, 69, 200, 250, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x + w, y + 25, m, mid, 219, 69, 19, 250, 238, 338, tint);
+		// bottom
+		Render2D.imageUV(g, "jellopanel", x - m, y + h, m, bottom, 0, 319, 19, 19, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x, y + h, w, bottom, 19, 319, 200, 19, 238, 338, tint);
+		Render2D.imageUV(g, "jellopanel", x + w, y + h, m, bottom, 219, 319, 19, 19, 238, 338, tint);
 	}
 
 	@Override
@@ -679,11 +668,7 @@ public class JelloGui extends Screen {
 
 		public void draw(GuiGraphicsExtractor g, int mouseX, int mouseY, float alpha) {
 			frame(g, x, y, PANEL_W, PANEL_H, alpha);
-			if (centerText()) {
-				Fonts.jelloFontMedium12.drawCenteredString(g, category.name, x + PANEL_W / 2f, y + 6.5f, headerText(alpha));
-			} else {
-				Fonts.jelloFontMedium12.drawString(g, category.name, x + 10, y + 6.5f, headerText(alpha));
-			}
+			Fonts.jelloFontMedium12.drawCenteredString(g, category.name, x + PANEL_W / 2f, y + 7f, headerText(alpha));
 			List<Module> modules = Jello.getModulesInCategory(category);
 			Render2D.scissor(g, x + 2, y + HEADER_H, x + PANEL_W - 2, y + HEADER_H + LIST_H);
 			for (int i = 0; i < modules.size(); i++) {
@@ -691,16 +676,16 @@ public class JelloGui extends Screen {
 				float rowY = y + HEADER_H + i * ROW_H - Anim.smooth(scroll, lastScroll) + 1;
 				float hover = Anim.smooth(module.hoverPercent, module.lastHoverPercent);
 				if (module.isToggled()) {
-					Render2D.roundedRect(g, x + 3, rowY, PANEL_W - 6, ROW_H - 2, 4,
-						applyAlpha(accent(), alpha * (0.82f + 0.18f * hover)));
+					Render2D.rect(g, x + 1, rowY, x + PANEL_W - 1, rowY + ROW_H,
+						applyAlpha(accent(), alpha));
 				} else if (hover > 0.02f) {
-					Render2D.roundedRect(g, x + 3, rowY, PANEL_W - 6, ROW_H - 2, 4, applyAlpha(hoverRow(), alpha * hover));
+					Render2D.rect(g, x + 1, rowY, x + PANEL_W - 1, rowY + ROW_H, applyAlpha(hoverRow(), alpha * hover));
 				}
 				if (centerText()) {
-					Fonts.jelloFontRegular.drawCenteredString(g, module.getName(), x + PANEL_W / 2f, rowY + 2.5f,
+					Fonts.jelloFontRegular.drawCenteredString(g, module.getName(), x + PANEL_W / 2f, rowY + 3f,
 						themeText(module.isToggled(), alpha));
 				} else {
-					Fonts.jelloFontRegular.drawString(g, module.getName(), x + 10, rowY + 2.5f,
+					Fonts.jelloFontRegular.drawString(g, module.getName(), x + 10, rowY + 3f,
 						themeText(module.isToggled(), alpha));
 				}
 			}
@@ -710,7 +695,7 @@ public class JelloGui extends Screen {
 				float barHeight = LIST_H * (LIST_H / (modules.size() * ROW_H + 1));
 				float barY = y + HEADER_H + (LIST_H - barHeight) * (scroll / max);
 				Render2D.roundedRect(g, x + PANEL_W - 4.5f, y + HEADER_H, 2, LIST_H, 1,
-					isDark() ? applyAlpha(0xFFFFFF, 0.10f * scrollFade * alpha) : applyAlpha(0x000000, 0.10f * scrollFade * alpha));
+					applyAlpha(0x22000000, scrollFade * alpha));
 				Render2D.roundedRect(g, x + PANEL_W - 4.5f, barY, 2, barHeight, 1, applyAlpha(accent(), 0.8f * scrollFade * alpha));
 			}
 		}

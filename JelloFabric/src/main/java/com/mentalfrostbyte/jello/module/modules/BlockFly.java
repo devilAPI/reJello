@@ -37,6 +37,7 @@ public class BlockFly extends Module {
 	private final BooleanValue safeWalk = addValue(new BooleanValue("SafeWalk", true));
 	private final BooleanValue eagle = addValue(new BooleanValue("Eagle", false));
 	private final BooleanValue placeFix = addValue(new BooleanValue("PlaceFix", true));
+	private double startY;
 
 	public BlockFly() {
 		super("BlockFly", InputConstants.KEY_C, Category.MOVEMENT);
@@ -46,6 +47,7 @@ public class BlockFly extends Module {
 	public void onEnable() {
 		isEnabled = true;
 		timer.reset();
+		startY = mc.player != null ? mc.player.getY() : 0;
 	}
 
 	@Override
@@ -58,10 +60,21 @@ public class BlockFly extends Module {
 		if (!isToggled() || mc.player == null || mc.level == null || mc.gameMode == null) {
 			return;
 		}
-		if (!timer.hasTimeElapsed((long) (delay.getValue() * 50) + 1, true)) {
+		boolean meteor = source.is("Meteor");
+		// Meteor randomises the placement delay and also scaffolds while airborne; Sigma places on a fixed
+		// 50 ms step and only from the ground, like the 1.8 module.
+		long wait = meteor ? (long) (Math.random() * (delay.getValue() * 50) + 1) : (long) (delay.getValue() * 50) + 1;
+		if (!timer.hasTimeElapsed(wait, true)) {
 			return;
 		}
 		LocalPlayer player = mc.player;
+		if (!meteor && !player.onGround()) {
+			return;
+		}
+		if (meteor && keepY.getValue() && player.getY() < startY - 0.05) {
+			player.setDeltaMovement(player.getDeltaMovement().x, Math.max(player.getDeltaMovement().y, 0.08),
+				player.getDeltaMovement().z);
+		}
 		if (sprint.getValue()) {
 			player.setSprinting(true);
 		}
@@ -73,7 +86,7 @@ public class BlockFly extends Module {
 		int slot = findBlockSlot();
 		if (slot == -1) {
 			// The 1.8 module pulled blocks from the main inventory into the hotbar before placing.
-			if (refillTimer.hasTimeElapsed(400, true)) {
+			if (refillTimer.hasTimeElapsed(meteor ? 150 : 400, true)) {
 				refillHotbar();
 			}
 			return;

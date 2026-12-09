@@ -45,9 +45,15 @@ public class Blink extends Module {
 	}
 
 	private void flush() {
-		if (mc.getConnection() != null) {
-			for (Packet<?> packet : packets) {
-				mc.getConnection().send(packet);
+		if (mc.getConnection() != null && !packets.isEmpty()) {
+			if (source.is("Meteor")) {
+				// Meteor only sends the newest position, so the player catches up in one jump instead of
+				// replaying the whole queued walk.
+				mc.getConnection().send(packets.get(packets.size() - 1));
+			} else {
+				for (Packet<?> packet : packets) {
+					mc.getConnection().send(packet);
+				}
 			}
 		}
 		packets.clear();

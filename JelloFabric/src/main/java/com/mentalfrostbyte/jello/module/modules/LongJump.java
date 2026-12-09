@@ -46,6 +46,30 @@ public class LongJump extends Module {
 			return;
 		}
 		LocalPlayer p = mc.player;
+		if (source.is("Meteor")) {
+			// Meteor's LongJump keeps constant forward speed and stops as soon as the arc starts to fall
+			// instead of waiting for the landing.
+			if (p.onGround()) {
+				stage = 0;
+				wasOnGround = true;
+				if (PlayerUtil.isMoving() && !wasNotOnGround) {
+					double[] motion = PlayerUtil.motionFor(PlayerUtil.getBaseMoveSpeed() * 1.15);
+					p.setDeltaMovement(motion[0], p.getDeltaMovement().y, motion[1]);
+					p.jumpFromGround();
+					wasNotOnGround = true;
+				}
+				return;
+			}
+			if (p.fallDistance > 2.5 || p.getDeltaMovement().y < -0.55) {
+				setToggled(false);
+				return;
+			}
+			if (p.getDeltaMovement().y > 0) {
+				p.setDeltaMovement(p.getDeltaMovement().x, p.getDeltaMovement().y * 1.001 + 0.005, p.getDeltaMovement().z);
+			}
+			stage += 0.5f;
+			return;
+		}
 		if (p.onGround() && wasOnGround && wasNotOnGround) {
 			setToggled(false);
 			return;
@@ -77,12 +101,20 @@ public class LongJump extends Module {
 		if (!isToggled() || mc.player == null || mc.player.onGround()) {
 			return;
 		}
-		float speed = 0.95f + PlayerUtil.getSpeedAmplifier() * 0.2f - stage / 25f;
-		speed = Math.max(0.28f, speed);
-		if (PlayerUtil.isMoving()) {
+		if (!PlayerUtil.isMoving()) {
+			return;
+		}
+		if (source.is("Meteor")) {
+			float speed = Math.max(0.3f, 0.9f + PlayerUtil.getSpeedAmplifier() * 0.15f);
 			double[] motion = PlayerUtil.motionFor(speed);
 			e.x = motion[0];
 			e.z = motion[1];
+			return;
 		}
+		float speed = 0.95f + PlayerUtil.getSpeedAmplifier() * 0.2f - stage / 25f;
+		speed = Math.max(0.28f, speed);
+		double[] motion = PlayerUtil.motionFor(speed);
+		e.x = motion[0];
+		e.z = motion[1];
 	}
 }

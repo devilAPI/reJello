@@ -37,6 +37,11 @@ public class AutoArmor extends Module {
 	}
 
 	@Override
+	public void onEnable() {
+		bestarmor = !(getValue("Source") instanceof com.mentalfrostbyte.jello.setting.ModeValue m && m.is("Meteor"));
+	}
+
+	@Override
 	public void onUpdate() {
 		if (!isToggled() || mc.player == null || !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
 			return;

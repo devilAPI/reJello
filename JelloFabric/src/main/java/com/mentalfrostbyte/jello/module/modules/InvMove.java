@@ -37,8 +37,12 @@ public class InvMove extends Module {
 		if (!(mc.gui.screen() instanceof AbstractContainerScreen<?>) && !(mc.gui.screen() instanceof com.mentalfrostbyte.jello.gui.JelloGui)) {
 			return;
 		}
-		KeyMapping[] keys = {mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight,
-			mc.options.keyJump, mc.options.keySprint};
+		KeyMapping[] keys = source.is("Meteor")
+			// Meteor also holds the sneak key while a container is open; Sigma only moves the movement keys.
+			? new KeyMapping[] {mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight,
+				mc.options.keyJump, mc.options.keySprint, mc.options.keyShift}
+			: new KeyMapping[] {mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight,
+				mc.options.keyJump, mc.options.keySprint};
 		for (KeyMapping mapping : keys) {
 			InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(mapping);
 			mapping.setDown(InputConstants.isKeyDown(key.getValue()));

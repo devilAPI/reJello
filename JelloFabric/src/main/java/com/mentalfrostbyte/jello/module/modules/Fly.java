@@ -44,6 +44,26 @@ public class Fly extends Module {
 			return;
 		}
 		LocalPlayer p = mc.player;
+		if (source.is("Meteor")) {
+			// Meteor Client writes the ability packet once and only re-sends it periodically, which is its
+			// vanilla anti-kick path; the vertical movement is done with plain velocity instead.
+			boolean changed = !p.getAbilities().mayfly || !p.getAbilities().flying;
+			p.getAbilities().mayfly = true;
+			p.getAbilities().flying = true;
+			p.getAbilities().setFlyingSpeed((float) (0.05 + matrixBoost.getValue() * 0.01));
+			if (changed || p.tickCount % 10 == 0) {
+				p.onUpdateAbilities();
+			}
+			double vy = 0;
+			if (mc.options.keyJump.isDown()) {
+				vy = 0.42;
+			} else if (mc.options.keyShift.isDown()) {
+				vy = -0.42;
+			}
+			p.setDeltaMovement(p.getDeltaMovement().x, vy, p.getDeltaMovement().z);
+			p.resetFallDistance();
+			return;
+		}
 		p.getAbilities().mayfly = true;
 		p.getAbilities().flying = true;
 		p.getAbilities().setFlyingSpeed((float) (0.05 + matrixBoost.getValue() * 0.015));

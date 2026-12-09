@@ -86,7 +86,9 @@ public class KillAura extends Module {
 			return;
 		}
 		LocalPlayer player = mc.player;
-		target = findClosest();
+		boolean meteor = source.is("Meteor");
+		double targetRange = range.getValue() + (meteor ? 0.25 : 0.0);
+		target = findClosest(meteor, targetRange);
 		closestE = target;
 		if (target == null) {
 			attacking = false;
@@ -99,7 +101,8 @@ public class KillAura extends Module {
 			float[] rotations = rotationsTo(player, target);
 			yaw = rotations[0];
 			pitch = rotations[1];
-			float speed = rotationMode.is("Lock") ? 1f : 3f;
+			// Meteor turns a little faster than Sigma's 3-step interpolation.
+			float speed = rotationMode.is("Lock") ? 1f : (meteor ? 2f : 3f);
 			progressYaw += (yaw - progressYaw) / speed;
 			progressPitch += (pitch - progressPitch) / speed;
 			if (!strafe.getValue()) {
@@ -108,8 +111,12 @@ public class KillAura extends Module {
 			}
 		}
 
-		long interval = (long) (1000.0 / Math.max(1, aps.getValue()));
-		if (timer.hasTimeElapsed(interval, true) && player.distanceTo(target) <= range.getValue()) {
+		double apsValue = Math.max(1, aps.getValue());
+		// Meteor jitters the attack interval around the APS setting, Sigma uses a fixed delay.
+		long interval = meteor
+			? (long) (1000.0 / (apsValue * (0.75 + Math.random() * 0.5)))
+			: (long) (1000.0 / apsValue);
+		if (timer.hasTimeElapsed(interval, true) && player.distanceTo(target) <= targetRange) {
 			mc.gameMode.attack(player, target);
 			player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			if (autoBlockToggle.getValue() && !autoBlock.is("Vanilla") && player.getOffhandItem().get(DataComponents.EQUIPPABLE) != null) {
@@ -118,26 +125,35 @@ public class KillAura extends Module {
 		}
 	}
 
-	private LivingEntity findClosest() {
+	private LivingEntity findClosest(boolean meteor, double range) {
 		if (mc.level == null || mc.player == null) {
 			return null;
 		}
+		LocalPlayer player = mc.player;
 		LivingEntity best = null;
-		double bestDistance = Double.MAX_VALUE;
+		double bestScore = Double.MAX_VALUE;
 		for (Entity entity : mc.level.entitiesForRendering()) {
-			if (!(entity instanceof LivingEntity living) || !isValid(living)) {
+			if (!(entity instanceof LivingEntity living) || !isValid(living, range)) {
 				continue;
 			}
-			double distance = living.distanceTo(mc.player);
-			if (distance < bestDistance) {
-				bestDistance = distance;
+			double distance = living.distanceTo(player);
+			double score = distance;
+			if (meteor) {
+				// Meteor Client weights the target by how far the crosshair has to travel, so it keeps
+				// hitting what is already in front of the player instead of snapping backwards.
+				float[] rotations = rotationsTo(player, living);
+				double angle = Math.abs(net.minecraft.util.Mth.wrapDegrees(rotations[0] - player.getYRot()));
+				score = distance + angle / 180.0 * 2.0;
+			}
+			if (score < bestScore) {
+				bestScore = score;
 				best = living;
 			}
 		}
 		return best;
 	}
 
-	private boolean isValid(LivingEntity entity) {
+	private boolean isValid(LivingEntity entity, double range) {
 		LocalPlayer player = mc.player;
 		if (player == null || entity == player || entity.isDeadOrDying() || entity.isInvisible()) {
 			return false;
@@ -160,7 +176,7 @@ public class KillAura extends Module {
 			return false;
 		}
 		double distance = entity.distanceTo(player);
-		if (distance > range.getValue()) {
+		if (distance > range) {
 			return false;
 		}
 		return !raytrace.getValue() || player.hasLineOfSight(entity) || distance <= 3.0;

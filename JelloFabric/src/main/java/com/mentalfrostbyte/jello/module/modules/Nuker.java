@@ -22,13 +22,17 @@ public class Nuker extends Module {
 		}
 		int r = (int) range.getValue();
 		var origin = mc.player.blockPosition();
+		int broken = 0;
+		int limit = source.is("Meteor") ? 4 : 1;
 		for (int x = -r; x <= r; x++) {
 			for (int y = -r; y <= r; y++) {
 				for (int z = -r; z <= r; z++) {
 					var pos = origin.offset(x, y, z);
 					if (!mc.level.getBlockState(pos).isAir()) {
 						mc.gameMode.destroyBlock(pos);
-						return;
+						if (++broken >= limit) {
+							return;
+						}
 					}
 				}
 			}

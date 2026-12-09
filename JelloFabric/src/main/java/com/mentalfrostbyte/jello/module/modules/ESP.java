@@ -29,6 +29,7 @@ public class ESP extends Module {
 		if (!isToggled() || mc.player == null || mc.level == null || mc.gameRenderer == null) {
 			return;
 		}
+		boolean meteor = source.is("Meteor");
 		float guiW = event.graphics.guiWidth();
 		float guiH = event.graphics.guiHeight();
 		for (Entity entity : mc.level.entitiesForRendering()) {
@@ -39,24 +40,57 @@ public class ESP extends Module {
 			if (!(living instanceof Player) && !(living instanceof net.minecraft.world.entity.monster.Monster)) {
 				continue;
 			}
+			if (meteor && !(living instanceof Player)) {
+				continue;
+			}
 			double distance = mc.player.distanceTo(entity);
 			if (distance > 64) {
 				continue;
 			}
-			Vec3 feet = mc.gameRenderer.projectPointToScreen(entity.position());
-			Vec3 head = mc.gameRenderer.projectPointToScreen(entity.position().add(0, entity.getBbHeight(), 0));
-			if (feet.z < -1 || feet.z > 1 || head.z < -1 || head.z > 1) {
+			float pt = event.partialTicks;
+			Vec3 base = entity.getPosition(pt);
+			// Project the real bounding box (8 corners) so the box hugs the model at any angle
+			// and distance instead of guessing a width from the projected height.
+			double hw = entity.getBbWidth() / 2.0;
+			float x0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE;
+			float y0 = Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+			int corners = 0;
+			for (int cx = 0; cx < 2; cx++) {
+				for (int cy = 0; cy < 2; cy++) {
+					for (int cz = 0; cz < 2; cz++) {
+						Vec3 corner = base.add(cx == 0 ? -hw : hw, cy == 0 ? 0 : entity.getBbHeight(), cz == 0 ? -hw : hw);
+						Vec3 p = mc.gameRenderer.projectPointToScreen(corner);
+						if (p.z < -1 || p.z > 1) {
+							continue;
+						}
+						float sx = (float) ((p.x * 0.5 + 0.5) * guiW);
+						float sy = (float) ((-p.y * 0.5 + 0.5) * guiH);
+						x0 = Math.min(x0, sx);
+						x1 = Math.max(x1, sx);
+						y0 = Math.min(y0, sy);
+						y1 = Math.max(y1, sy);
+						corners++;
+					}
+				}
+			}
+			if (corners < 4) {
 				continue;
 			}
-			float x = (float) ((feet.x * 0.5 + 0.5) * guiW);
-			float headY = (float) ((-head.y * 0.5 + 0.5) * guiH);
-			float feetY = (float) ((-feet.y * 0.5 + 0.5) * guiH);
-			float height = Math.max(8, Math.abs(feetY - headY));
-			float width = height * 0.55f;
-			float y = (headY + feetY) / 2f;
-			int color = living instanceof Player ? 0xFFFF5555 : 0xFF55FF55;
-			float x0 = x - width / 2, x1 = x + width / 2;
-			float y0 = y - height / 2, y1 = y + height / 2;
+			int color = meteor ? 0xFFC06BFF : (living instanceof Player ? 0xFFFF5555 : 0xFF55FF55);
+			float x = (x0 + x1) / 2f;
+			float width = Math.max(2, x1 - x0);
+			float height = Math.max(4, y1 - y0);
+			y0 = Math.max(0, y0);
+			y1 = Math.min(guiH, y1);
+			y1 = Math.max(y0 + height, y1);
+			if (meteor) {
+				Render2D.rect(event.graphics, x0, y0, x1, y1, (color & 0x00FFFFFF) | 0x3A000000);
+				Render2D.rect(event.graphics, x0, y0, x1, y0 + 1, 0xFFFFFFFF);
+				Render2D.rect(event.graphics, x0, y1 - 1, x1, y1, 0xFFFFFFFF);
+				Render2D.rect(event.graphics, x0, y0, x0 + 1, y1, 0xFFFFFFFF);
+				Render2D.rect(event.graphics, x1 - 1, y0, x1, y1, 0xFFFFFFFF);
+				continue;
+			}
 			if (mode.is("Fill") || mode.is("2D")) {
 				Render2D.rect(event.graphics, x0, y0, x1, y1, (color & 0x00FFFFFF) | 0x33000000);
 			}
@@ -78,8 +112,12 @@ public class ESP extends Module {
 				Render2D.rect(event.graphics, x1 - 1.5f, y1 - corner, x1, y1, color);
 			}
 			if (armor.getValue() && living instanceof Player) {
-				float armorY = y + height / 2 + 3;
-				Render2D.rect(event.graphics, x - width / 2, armorY, x + width / 2, armorY + 1.5f, 0x66000000);
+				float barY = y1 + 3;
+				float health = Math.max(0, living.getHealth() / living.getMaxHealth());
+				float barWidth = width + 2;
+				Render2D.rect(event.graphics, x - barWidth / 2, barY, x + barWidth / 2, barY + 1.5f, 0x88000000);
+				Render2D.rect(event.graphics, x - barWidth / 2, barY, x - barWidth / 2 + barWidth * health, barY + 1.5f,
+					0xFF55FF55);
 			}
 		}
 	}

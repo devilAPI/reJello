@@ -25,7 +25,7 @@ public class AntiVoid extends Module {
 	@Override
 	public void onUpdate() {
 		LocalPlayer p = mc.player;
-		if (!isToggled() || p == null) {
+		if (!isToggled() || p == null || mc.level == null) {
 			return;
 		}
 		if (p.onGround()) {
@@ -35,6 +35,16 @@ public class AntiVoid extends Module {
 		}
 		boolean falling = !p.onGround() && p.getDeltaMovement().y < 0;
 		if (!falling) {
+			return;
+		}
+		if (source.is("Meteor")) {
+			// Meteor flags the ground and pushes up instead of teleporting back, so the player keeps
+			// whatever horizontal momentum they had.
+			if (checkVoid.getValue() && p.getY() > mc.level.getMinY() + 6) {
+				return;
+			}
+			p.setOnGround(true);
+			p.setDeltaMovement(p.getDeltaMovement().x, jumpMotion.getValue() / 100.0, p.getDeltaMovement().z);
 			return;
 		}
 		if (checkVoid.getValue() && p.getY() > mc.level.getMinY() + 5) {

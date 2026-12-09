@@ -9,11 +9,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 /** Opens the ClickGUI. The setting set matches Reborn's ClickGUI module. */
 public class ClickGUIModule extends Module {
-	private final ModeValue theme = addValue(new ModeValue("Theme", "Light", "Light", "Dark"));
-	private final BooleanValue blur = addValue(new BooleanValue("Blur", false));
-	private final BooleanValue particles = addValue(new BooleanValue("Particles", true));
+	private final BooleanValue particles = addValue(new BooleanValue("Particles", false));
 	private final ModeValue textPos = addValue(new ModeValue("TextPos", "Center", "Center", "Right"));
-	private final ModeValue style = addValue(new ModeValue("GuiModeThingIdk", "Jello", "Jello", "Sigma"));
 
 	public ClickGUIModule() {
 		super("ClickGUI", InputConstants.KEY_RSHIFT, Category.RENDER);

@@ -24,7 +24,7 @@ cd JelloFabric
 ./gradlew runClient
 ```
 
-## Modules (72)
+## Modules (241)
 
 **Movement** AirWalk, BlockFly, BunnyHop, ClickTP, Eagle, FastSneak, Fly, HighJump, InvMove, JelloBot,
 LongJump, NoSlow, Phase, Speed, Sprint, Step
@@ -48,9 +48,13 @@ WorldTime, Test
 The ClickGUI, HUD (logo, TabGUI, KeyStrokes, mini map, compass, active-module list, notifications),
 TTF fonts, dot commands, mode/boolean/number settings and the offline alt manager are included.
 
-Meteor behaviour is being filled in batches. The first functional Meteor batch is: Auto Totem, Auto Eat,
-Auto Gap, Auto Walk, Air Jump, Auto Jump, Parkour, Safe Walk, Spider, Auto Weapon, Nametags, Zoom,
-Break Delay, Middle Click Extra and Weather Changer.
+The registry also contains 139 modules imported from
+[Meteor Client](https://github.com/MeteorDevelopment/meteor-client) (MIT) and 30 exclusive hacks from
+[Wurst7](https://github.com/Wurst-Imperium/Wurst7) (GPL-3.0), both targeting the same 26.3 APIs. Meteor
+modules that duplicate an existing module are not listed twice: the existing module gets a `Source`
+setting with `Sigma` and `Meteor` modes that select genuinely different behaviour (target selection,
+packet handling, timers, ranges, ...). Wurst hacks live in the `wurst` package and are registered by
+`WurstModules.registerAll()`.
 
 ## Commands
 
@@ -74,10 +78,13 @@ Break Delay, Middle Click Extra and Weather Changer.
 
 - Settings: `BooleanValue`, `NumberValue` and the Reborn `ModeValue` (cycle dropdown) are supported and
   persisted in `Jello/Modules.txt` / `Jello/Settings.txt`.
-- The ClickGUI uses the Reborn look: `JelloPanelNew`/`JelloPanelDark` panels, a Light/Dark theme,
-Center/Right module text, the blue selection colour, the panel overlay and background particles, laid out
-on a fixed virtual canvas in a 4+3 grid so all seven categories stay on screen. Theme, blur, particles and
-text position are controlled by the `ClickGUI` module's settings.
+- The ClickGUI/HUD follow the original **SigmaJello** UI, not the Sigma 5.0 dark theme: the shipped
+  `jellopanel.png` is drawn as a nine-patch (soft shadow, grey `#99989A` title bar, white body), module rows
+  are flat 15 px strips with the SigmaJello blue `#2AA5FF`, text is black on white and white on blue, and
+  the settings popup is the same panel scaled to the value list. TabGUI is the opaque black strip with white
+  labels, and the minimap and keystrokes sit underneath it like the 1.8 client. The world stays crisp
+  behind the menu: no blur or dim overlay. Panels remain on a fixed virtual canvas in a 4+3 grid so all
+  seven categories stay on screen.
 - Modules that depend on 1.8/1.18 packet exploits or server-specific anti-cheat behaviour (Disabler,
   ServerCrasher, AutoPlay, JelloBot, Timer, Freecam, Chams, ItemPhysics, Animations) are registered with
   their settings and categories but are intentionally not given a destructive implementation.

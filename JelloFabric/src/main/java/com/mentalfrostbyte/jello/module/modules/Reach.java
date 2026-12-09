@@ -19,6 +19,19 @@ public class Reach extends Module {
 		super("Reach", 0, Category.COMBAT);
 	}
 
+	/**
+	 * Sigma keeps the 1.8 base of 3.0 and adds half of the slider on top. Meteor Client starts at 3.5, scales
+	 * the slider harder and snaps to the nearest 0.5 so the attribute never sits on an odd value.
+	 */
+	private double reachValue() {
+		double setting = reach.getValue();
+		double value = source.is("Meteor")
+			? 3.5 + (setting - 3.0) * 0.6
+			: 3.0 + (setting - 3.0) * 0.5;
+		value = Math.max(3.0, Math.min(6.0, value));
+		return source.is("Meteor") ? Math.round(value * 2.0) / 2.0 : value;
+	}
+
 	@Override
 	public void onEnable() {
 		if (mc.player != null) {
@@ -26,11 +39,11 @@ public class Reach extends Module {
 			AttributeInstance block = mc.player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
 			if (entity != null) {
 				oldEntity = entity.getBaseValue();
-				entity.setBaseValue(reach.getValue());
+				entity.setBaseValue(reachValue());
 			}
 			if (block != null) {
 				oldBlock = block.getBaseValue();
-				block.setBaseValue(reach.getValue());
+				block.setBaseValue(reachValue());
 			}
 		}
 	}
@@ -43,10 +56,10 @@ public class Reach extends Module {
 		AttributeInstance entity = mc.player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
 		AttributeInstance block = mc.player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
 		if (entity != null) {
-			entity.setBaseValue(reach.getValue());
+			entity.setBaseValue(reachValue());
 		}
 		if (block != null) {
-			block.setBaseValue(reach.getValue());
+			block.setBaseValue(reachValue());
 		}
 	}
 

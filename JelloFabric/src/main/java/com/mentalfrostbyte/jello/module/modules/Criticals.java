@@ -25,6 +25,13 @@ public class Criticals extends Module {
 		}
 		// 26.3 disconnects on a second position packet in the same tick, so the old two-Pos
 		// Criticals packet trick cannot be used. Only the client-side ground flag is changed.
+		boolean meteor = getValue("Source") instanceof com.mentalfrostbyte.jello.setting.ModeValue m && m.is("Meteor");
+		if (meteor) {
+			if (p.onGround()) {
+				p.jumpFromGround();
+			}
+			return;
+		}
 		switch (mode.getMode()) {
 			case "Jump" -> {
 				if (p.onGround()) {

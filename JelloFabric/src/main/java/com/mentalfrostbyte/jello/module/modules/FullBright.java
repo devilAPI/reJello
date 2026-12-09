@@ -3,6 +3,8 @@ package com.mentalfrostbyte.jello.module.modules;
 import com.mentalfrostbyte.jello.module.Category;
 import com.mentalfrostbyte.jello.module.Module;
 import com.mentalfrostbyte.jello.setting.ModeValue;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 /** Sets gamma to the maximum while enabled. */
 public class FullBright extends Module {
@@ -24,8 +26,14 @@ public class FullBright extends Module {
 
 	@Override
 	public void onUpdate() {
-		if (isToggled()) {
-			mc.options.gamma().set(1.0);
+		if (!isToggled()) {
+			return;
+		}
+		mc.options.gamma().set(1.0);
+		if (source.is("Meteor") && mc.player != null) {
+			// Meteor's FullBright also keeps night vision applied, so caves stay lit even where the
+			// gamma option is clamped by a server-side shader.
+			mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false, false));
 		}
 	}
 
@@ -33,6 +41,9 @@ public class FullBright extends Module {
 	public void onDisable() {
 		if (mc.options != null) {
 			mc.options.gamma().set(previous);
+		}
+		if (source.is("Meteor") && mc.player != null) {
+			mc.player.removeEffect(MobEffects.NIGHT_VISION);
 		}
 	}
 }

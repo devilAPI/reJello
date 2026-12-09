@@ -2,8 +2,8 @@ package com.mentalfrostbyte.jello.module.modules;
 
 import com.mentalfrostbyte.jello.module.Category;
 import com.mentalfrostbyte.jello.module.Module;
-import com.mentalfrostbyte.jello.setting.ModeValue;
 import com.mentalfrostbyte.jello.setting.BooleanValue;
+import com.mentalfrostbyte.jello.setting.ModeValue;
 import com.mentalfrostbyte.jello.setting.NumberValue;
 import com.mentalfrostbyte.jello.util.TimerUtil;
 import net.minecraft.client.KeyMapping;
@@ -35,15 +35,25 @@ public class AutoClicker extends Module {
 		if (!clickOnGui.getValue() && mc.gui.screen() != null) {
 			return;
 		}
-		double cps = min.getValue() + Math.random() * Math.max(0, max.getValue() - min.getValue());
+		boolean meteor = source.is("Meteor");
+		// Sigma: one fixed delay derived from MinimumCPS, key held like a real mouse button.
+		// Meteor: random CPS inside the range and a down/up click queue (harder to pattern-check).
+		double cps = meteor
+			? min.getValue() + Math.random() * Math.max(0, max.getValue() - min.getValue())
+			: min.getValue();
 		long interval = (long) (1000.0 / Math.max(1, cps));
 		if (!timer.hasTimeElapsed(interval, true)) {
 			return;
 		}
-		down = !down;
-		mc.options.keyAttack.setDown(down);
-		if (down) {
-			KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(1));
+		if (meteor) {
+			down = !down;
+			mc.options.keyAttack.setDown(down);
+			if (down) {
+				KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(1));
+			}
+			return;
 		}
+		mc.options.keyAttack.setDown(true);
+		KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(1));
 	}
 }

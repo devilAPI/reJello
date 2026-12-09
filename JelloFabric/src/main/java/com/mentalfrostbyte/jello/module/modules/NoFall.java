@@ -21,6 +21,15 @@ public class NoFall extends Module {
 		if (!isToggled() || mc.player == null || mc.getConnection() == null) {
 			return;
 		}
+		if (source.is("Meteor")) {
+			// Meteor Client sends the ground flag on every airborne tick and clears the fall distance,
+			// so even falls longer than the 1.8 20-block window are covered.
+			if (!mc.player.onGround() && !AirWalk.isEnabled && !Jello.isEnabled("Rush")) {
+				mc.getConnection().send(new ServerboundMovePlayerPacket.StatusOnly(true, mc.player.horizontalCollision));
+				mc.player.resetFallDistance();
+			}
+			return;
+		}
 		if (mc.player.fallDistance > 2 && mc.player.fallDistance < 20 && !AirWalk.isEnabled && !Jello.isEnabled("Rush")) {
 			mc.getConnection().send(new ServerboundMovePlayerPacket.StatusOnly(true, mc.player.horizontalCollision));
 		}

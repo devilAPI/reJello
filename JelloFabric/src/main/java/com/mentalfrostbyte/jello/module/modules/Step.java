@@ -37,14 +37,31 @@ public class Step extends Module {
 		if (event.getType() == EventType.PRE) {
 			preY = mc.player.getY();
 			if (mc.player.onGround() && mc.player.getDeltaMovement().y < 0 && !mc.player.input.keyPresses.jump()) {
-				event.setStepHeight(1.5f);
+				// Sigma steps 1.5 blocks; Meteor only steps 1.05 while sprinting and 0.6 otherwise.
+				if (source.is("Meteor")) {
+					event.setStepHeight(mc.player.isSprinting() ? 1.05f : 0.6f);
+				} else {
+					event.setStepHeight(1.5f);
+				}
 			}
 		}
 	}
 
 	@Override
 	public void onUpdate() {
-		if (isToggled() && mc.player != null && mc.player.onGround()) {
+		if (!isToggled() || mc.player == null) {
+			return;
+		}
+		if (source.is("Meteor")) {
+			// Meteor kills the small residual hop after a step so the camera stays level on slabs/stairs.
+			double stepped = mc.player.getY() - preY;
+			if (stepped > 0.45 && stepped < 1.1 && mc.player.onGround()) {
+				mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, 0, mc.player.getDeltaMovement().z);
+			}
+			preY = mc.player.getY();
+			return;
+		}
+		if (mc.player.onGround()) {
 			preY = mc.player.getY();
 		}
 	}

@@ -23,8 +23,9 @@ public class Tracers extends Module {
 		if (!isToggled() || mc.player == null || mc.level == null) {
 			return;
 		}
-		float centerX = event.graphics.guiWidth() / 2f;
-		float centerY = event.graphics.guiHeight() / 2f;
+		boolean meteor = source.is("Meteor");
+		float centerX = meteor ? event.graphics.guiWidth() / 2f : event.graphics.guiWidth() / 2f;
+		float centerY = meteor ? event.graphics.guiHeight() - 1f : event.graphics.guiHeight() / 2f;
 		for (Entity entity : mc.level.entitiesForRendering()) {
 			if (!(entity instanceof net.minecraft.world.entity.player.Player) || entity == mc.player) {
 				continue;
@@ -32,13 +33,20 @@ public class Tracers extends Module {
 			if (mc.player.distanceTo(entity) > 64) {
 				continue;
 			}
-			Vec3 projected = mc.gameRenderer.projectPointToScreen(entity.position().add(0, entity.getBbHeight() * 0.5, 0));
+			Vec3 projected = mc.gameRenderer.projectPointToScreen(
+				entity.getPosition(event.partialTicks).add(0, entity.getBbHeight() * 0.5, 0));
 			if (projected.z < -1 || projected.z > 1) {
 				continue;
 			}
 			float x = (float) ((projected.x * 0.5 + 0.5) * event.graphics.guiWidth());
 			float y = (float) ((-projected.y * 0.5 + 0.5) * event.graphics.guiHeight());
-			Render2D.line(event.graphics, centerX, centerY, x, y, 1.0f, 0x66FF5555);
+			if (meteor) {
+				float fade = 1f - Math.min(1f, (float) (mc.player.distanceTo(entity) / 64f));
+				Render2D.line(event.graphics, centerX, centerY, x, y, 1.0f,
+					Render2D.color(0.75f, 0.42f, 1f, 0.25f + 0.6f * fade));
+			} else {
+				Render2D.line(event.graphics, centerX, centerY, x, y, 1.0f, 0x66FF5555);
+			}
 		}
 	}
 }

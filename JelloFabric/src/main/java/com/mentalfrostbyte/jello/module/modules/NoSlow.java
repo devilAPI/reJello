@@ -5,6 +5,7 @@ import com.mentalfrostbyte.jello.event.events.EventSlowDown;
 import com.mentalfrostbyte.jello.module.Category;
 import com.mentalfrostbyte.jello.module.Module;
 import com.mentalfrostbyte.jello.setting.ModeValue;
+import net.minecraft.client.player.LocalPlayer;
 
 /** Removes the item-use slowdown (Delay/NCP/Matrix modes share the same 26.3 behaviour). */
 public class NoSlow extends Module {
@@ -29,6 +30,15 @@ public class NoSlow extends Module {
 
 	@EventTarget
 	public void onSlowDown(EventSlowDown event) {
-		event.setCancelled(true);
+		boolean meteor = source.is("Meteor");
+		LocalPlayer p = mc.player;
+		if (!meteor || p == null) {
+			// Sigma always drops the multiplier, no matter where the player is.
+			event.setCancelled(true);
+			return;
+		}
+		// Meteor only removes the slowdown on solid ground; while swimming or jumping the vanilla
+		// multiplier stays, which is what makes Meteor's variant feel different in the air.
+		event.setCancelled(p.onGround() && !p.isInWater() && !p.isInLava());
 	}
 }
